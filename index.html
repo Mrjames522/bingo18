@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wedding Bingo Card</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,400&family=Fraunces:wght@600&family=Noto+Sans+TC&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #B8915A;
+            --accent: #D4AF37;
+            --paper: #FFFFFF;
+            --bg: #F9F7F2;
+            --border: #E5DCC5;
+            --ink: #2C2416;
+            --selected: #E8D5B5;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            padding: 40px 0;
+            background: var(--bg);
+            color: var(--ink);
+            font-family: 'Noto Sans TC', 'Cormorant Garamond', serif;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+        }
+        .bingo-page {
+            width: 100mm;
+            height: 150mm;
+            background: var(--paper);
+            box-shadow: 0 4px 30px rgba(60, 50, 30, 0.08);
+            position: relative;
+            padding: 5mm;
+            display: flex;
+            flex-direction: column;
+        }
+        .bingo-card {
+            width: 100%;
+            height: 100%;
+            border: 1.5px solid var(--primary);
+            padding: 5mm 6mm;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            background: var(--paper);
+        }
+        .bingo-card::before, .bingo-card::after, .card-corner-tr, .card-corner-bl {
+            content: '';
+            position: absolute;
+            width: 14px;
+            height: 14px;
+            border: 1.5px solid var(--accent);
+            z-index: 10;
+        }
+        .bingo-card::before { top: -1.5px; left: -1.5px; border-right: none; border-bottom: none; }
+        .bingo-card::after { bottom: -1.5px; right: -1.5px; border-left: none; border-top: none; }
+        .card-corner-tr { top: -1.5px; right: -1.5px; border-left: none; border-bottom: none; }
+        .card-corner-bl { bottom: -1.5px; left: -1.5px; border-right: none; border-top: none; }
+        .bingo-header { text-align: center; margin-bottom: 4mm; }
+        .bingo-header h2 {
+            font-family: 'Cormorant Garamond', serif;
+            font-weight: 600;
+            font-size: 26px;
+            color: var(--primary);
+            margin: 0;
+            letter-spacing: 0.3em;
+        }
+        .bingo-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            grid-template-rows: repeat(5, 1fr);
+            gap: 1.5mm;
+            flex: 1;
+        }
+        .bingo-cell {
+            background: linear-gradient(135deg, #FCFAF4 0%, #F7F2E5 100%);
+            border: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Fraunces', serif;
+            font-weight: 600;
+            color: var(--primary);
+            font-size: 20px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+            user-select: none;
+        }
+        .bingo-cell::before {
+            content: '';
+            position: absolute;
+            inset: 2px;
+            border: 1px solid rgba(184, 145, 90, 0.15);
+        }
+        .bingo-cell.selected {
+            background: var(--selected);
+            color: var(--ink);
+            transform: scale(0.96);
+        }
+        .bingo-cell.selected::after {
+            content: '';
+            position: absolute;
+            width: 80%;
+            height: 80%;
+            border: 2px solid var(--accent);
+            border-radius: 50%;
+            opacity: 0.4;
+        }
+        .free-cell {
+            font-size: 14px !important;
+            letter-spacing: 1px;
+            color: var(--accent) !important;
+        }
+        .shuffling {
+            opacity: 0.6;
+            filter: blur(0.5px);
+        }
+        @media print {
+            body { padding: 0; background: white; }
+            .bingo-page { box-shadow: none; margin: 0; }
+        }
+    </style>
+</head>
+<body>
+<div class="bingo-page">
+    <div class="bingo-card">
+        <div class="card-corner-tr"></div>
+        <div class="card-corner-bl"></div>
+        <div class="bingo-header"><h2>BINGO</h2></div>
+        <div class="bingo-grid" id="bingoGrid"></div>
+    </div>
+</div>
+<script>
+const gridElement = document.getElementById('bingoGrid');
+function getRandomNumbers() {
+    const pool = Array.from({length: 50}, (_, i) => i + 1);
+    const selected = [];
+    for (let i = 0; i < 24; i++) {
+        const randomIndex = Math.floor(Math.random() * pool.length);
+        selected.push(pool.splice(randomIndex, 1)[0]);
+    }
+    return selected;
+}
+function initGrid() {
+    gridElement.innerHTML = '';
+    for (let i = 0; i < 25; i++) {
+        const cell = document.createElement('div');
+        cell.className = 'bingo-cell';
+        if (i === 12) {
+            cell.innerText = 'FREE';
+            cell.classList.add('free-cell', 'selected');
+        }
+        gridElement.appendChild(cell);
+    }
+}
+function startShuffleAnimation() {
+    const cells = document.querySelectorAll('.bingo-cell');
+    const timer = setInterval(() => {
+        cells.forEach((cell, index) => {
+            if (index !== 12) {
+                cell.innerText = Math.floor(Math.random() * 50) + 1;
+                cell.classList.add('shuffling');
+            }
+        });
+    }, 50);
+    setTimeout(() => {
+        clearInterval(timer);
+        finalizeNumbers();
+    }, 1000);
+}
+function finalizeNumbers() {
+    const numbers = getRandomNumbers();
+    const cells = document.querySelectorAll('.bingo-cell');
+    let numIdx = 0;
+    cells.forEach((cell, index) => {
+        cell.classList.remove('shuffling');
+        if (index !== 12) {
+            cell.innerText = numbers[numIdx++];
+            cell.onclick = function() {
+                this.classList.toggle('selected');
+            };
+        }
+    });
+}
+initGrid();
+startShuffleAnimation();
+</script>
+</body>
+</html>
